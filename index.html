@@ -32,7 +32,7 @@
     max-width: 520px; margin: 0 auto; min-height: 100%;
     -webkit-user-select: none; user-select: none;
   }
-  header { display: flex; justify-content: space-between; align-items: baseline; }
+  header { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
   header .date { font-size: 20px; font-weight: 700; }
   header .streak { font-size: 14px; color: var(--dim); }
   header .streak b { color: var(--text); }
@@ -91,13 +91,26 @@
   #typed p { margin: 8px 0 0; font-size: 13px; color: var(--dim); text-align: center; }
 
   .week { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px 10px; }
-  .week .cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 64px; align-items: end; }
-  .week .col { display: flex; gap: 3px; justify-content: center; align-items: end; height: 100%; }
-  .week .col i { display: block; width: 9px; border-radius: 4px; min-height: 3px; background: var(--line); }
-  .week .col i.p.has { background: var(--pu); } .week .col i.s.has { background: var(--su); }
-  .week .labels { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px; font-size: 11px; color: var(--dim); text-align: center; }
-  .week .labels span.hit { color: var(--ok); font-weight: 700; }
-  .week .labels span.today { color: var(--text); font-weight: 700; }
+  .week { padding: 8px 8px 8px; }
+  .weekhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .weekhead span { font-size: 13px; color: var(--dim); font-weight: 600; }
+  .weekhead button { appearance: none; background: none; border: 0; color: var(--text); font-size: 26px; line-height: 1; width: 44px; height: 34px; font-family: inherit; }
+  .weekhead button:disabled { color: var(--line); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .dayb { appearance: none; background: none; border: 1px solid transparent; border-radius: 12px; padding: 6px 0 5px; color: var(--dim); font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .dayb:active { background: #1e232c; }
+  .dayb.sel { background: #222833; border-color: #3a4352; }
+  .dayb .col { display: flex; gap: 3px; justify-content: center; align-items: end; height: 54px; }
+  .dayb .col i { display: block; width: 9px; border-radius: 4px; min-height: 3px; background: var(--line); }
+  .dayb .col i.p.has { background: var(--pu); } .dayb .col i.s.has { background: var(--su); }
+  .dayb .wd { font-size: 11px; }
+  .dayb .dn { font-size: 13px; font-weight: 700; color: var(--text); }
+  .dayb.hit .wd, .dayb.hit .dn { color: var(--ok); }
+  .dayb.today .wd { color: var(--text); font-weight: 700; }
+  #backToday { display: none; appearance: none; border: 0; background: var(--pu); color: #0d1014; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 7px 12px; font-family: inherit; }
+  header.past #backToday { display: block; }
+  header.past .streak { display: none; }
+  header.past .date { color: var(--pu); }
 
   footer { display: flex; justify-content: space-between; align-items: center; }
   footer button { appearance: none; background: none; border: 0; color: var(--dim); font-size: 14px; padding: 8px 4px; font-family: inherit; }
@@ -105,9 +118,10 @@
 </style>
 </head>
 <body>
-  <header>
+  <header id="head">
     <div class="date" id="date"></div>
     <div class="streak" id="streak"></div>
+    <button id="backToday">Back to today</button>
   </header>
 
   <section class="rings">
@@ -149,8 +163,12 @@
   </section>
 
   <section class="week">
-    <div class="cols" id="weekCols"></div>
-    <div class="labels" id="weekLabels"></div>
+    <div class="weekhead">
+      <button id="wkPrev" aria-label="Earlier week">&#8249;</button>
+      <span id="wkRange"></span>
+      <button id="wkNext" aria-label="Later week">&#8250;</button>
+    </div>
+    <div class="days" id="weekDays"></div>
   </section>
 
   <footer>
@@ -191,7 +209,7 @@ function wordsToDigits(text) {
 }
 
 function parseSpeech(raw) {
-  var text = String(raw || '').toLowerCase().replace(/[‐-―-]/g, ' ').replace(/[^a-z0-9\s]/g, ' ');
+  var text = String(raw || '').toLowerCase().replace(/[\u2010-\u2015-]/g, ' ').replace(/[^a-z0-9\s]/g, ' ');
   var res = { cmd: null, entries: [], loose: null };
   if (/\b(undo|scratch that|take that back|oops|remove that|delete that)\b/.test(text)) { res.cmd = 'undo'; return res; }
   text = wordsToDigits(text);
@@ -245,9 +263,20 @@ function parseSpeech(raw) {
   function day(k) { return mem.days[k] || { pu: 0, su: 0 }; }
   function hit(k) { var d = day(k); return d.pu >= GOAL && d.su >= GOAL; }
 
+  // Which day is on screen. null means today. weekOffset pages the strip back 7 days at a time.
+  var viewKey = null, weekOffset = 0;
+  function curKey() { return viewKey || dayKey(); }
+  function isPast() { return !!viewKey && viewKey !== dayKey(); }
+  function keyDate(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function shortDate(d) { return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function idleStatus() {
+    if (isPast()) setStatus('Viewing ' + shortDate(keyDate(viewKey)) + '. Anything you log goes to this day.', 'dim');
+    else setStatus('Tap the mic and say "25 push ups"', 'dim');
+  }
+
   // ---------- Actions ----------
   function add(type, n) {
-    var k = dayKey();
+    var k = curKey();
     if (!mem.days[k]) mem.days[k] = { pu: 0, su: 0 };
     mem.days[k][type] += n;
     mem.log.push({ k: k, type: type, n: n });
@@ -255,21 +284,22 @@ function parseSpeech(raw) {
     save(); render();
   }
   function describe(type) {
-    var left = GOAL - day(dayKey())[type];
+    var left = GOAL - day(curKey())[type];
     return left > 0 ? left + ' to go' : 'goal hit';
   }
   function logEntries(entries) {
     var parts = [];
     entries.forEach(function (e) { add(e.type, e.n); parts.push(e.n + ' ' + NAMES[e.type] + ', ' + describe(e.type)); });
     var msg = 'Logged ' + parts.join('. ') + '.';
-    if (hit(dayKey())) msg += ' Both goals done today.';
+    if (isPast()) msg += ' Saved to ' + shortDate(keyDate(viewKey)) + '.';
+    if (hit(curKey())) msg += isPast() ? ' Both goals done that day.' : ' Both goals done today.';
     setStatus(msg, 'good'); say(msg);
     if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
   }
   function undo() {
-    var k = dayKey(), e = null;
+    var k = curKey(), e = null;
     for (var i = mem.log.length - 1; i >= 0; i--) { if (mem.log[i].k === k) { e = mem.log.splice(i, 1)[0]; break; } }
-    if (!e) { setStatus('Nothing to undo today.', 'dim'); return; }
+    if (!e) { setStatus(isPast() ? 'Nothing to undo for this day.' : 'Nothing to undo today.', 'dim'); return; }
     mem.days[k][e.type] = Math.max(0, mem.days[k][e.type] - e.n);
     save(); render();
     var msg = 'Removed ' + e.n + ' ' + NAMES[e.type] + '.';
@@ -361,7 +391,7 @@ function parseSpeech(raw) {
   function setStatus(msg, cls) { var s = $('status'); s.textContent = msg; s.className = cls || ''; }
   var CIRC = 2 * Math.PI * 52;
   function ring(type, id) {
-    var n = day(dayKey())[type], bar = $('bar' + id);
+    var n = day(curKey())[type], bar = $('bar' + id);
     bar.style.strokeDasharray = CIRC;
     bar.style.strokeDashoffset = CIRC * (1 - Math.min(n / GOAL, 1));
     $('num' + id).textContent = n;
@@ -379,18 +409,25 @@ function parseSpeech(raw) {
   function render() {
     var now = new Date();
     shownDay = dayKey(now);
-    $('date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    if (viewKey === shownDay) viewKey = null;
+    var shown = viewKey ? keyDate(viewKey) : now;
+    $('head').classList.toggle('past', isPast());
+    $('date').textContent = shown.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
     var s = streak();
     $('streak').innerHTML = '';
     var b = document.createElement('b'); b.textContent = s;
     $('streak').append(b, ' day streak');
     ring('pu', 'PU'); ring('su', 'SU');
 
-    var cols = $('weekCols'), labels = $('weekLabels');
-    cols.innerHTML = ''; labels.innerHTML = '';
+    var wrap = $('weekDays'); wrap.innerHTML = '';
+    var first = null, lastD = null;
     for (var i = 6; i >= 0; i--) {
-      var d = new Date(); d.setDate(d.getDate() - i);
+      var d = new Date(); d.setDate(d.getDate() - i - weekOffset * 7);
+      if (!first) first = d; lastD = d;
       var k = dayKey(d), v = day(k);
+      var btn = document.createElement('button');
+      btn.className = 'dayb' + (hit(k) ? ' hit' : '') + (k === shownDay ? ' today' : '') + (k === curKey() ? ' sel' : '');
+      btn.dataset.k = k;
       var col = document.createElement('div'); col.className = 'col';
       ['pu', 'su'].forEach(function (t) {
         var bar = document.createElement('i');
@@ -398,17 +435,30 @@ function parseSpeech(raw) {
         bar.style.height = Math.max(5, Math.min(v[t] / GOAL, 1) * 100) + '%';
         col.appendChild(bar);
       });
-      cols.appendChild(col);
-      var lab = document.createElement('span');
-      lab.textContent = d.toLocaleDateString('en-US', { weekday: 'short' });
-      if (hit(k)) lab.className = 'hit'; else if (i === 0) lab.className = 'today';
-      labels.appendChild(lab);
+      var wd = document.createElement('span'); wd.className = 'wd';
+      wd.textContent = d.toLocaleDateString('en-US', { weekday: 'short' });
+      var dn = document.createElement('span'); dn.className = 'dn'; dn.textContent = d.getDate();
+      btn.append(col, wd, dn);
+      wrap.appendChild(btn);
     }
+    var fmt = { month: 'short', day: 'numeric' };
+    $('wkRange').textContent = weekOffset === 0 ? 'Last 7 days'
+      : first.toLocaleDateString('en-US', fmt) + ' to ' + lastD.toLocaleDateString('en-US', fmt);
+    $('wkNext').disabled = weekOffset === 0;
     $('talk').textContent = 'Spoken replies: ' + (mem.talk ? 'on' : 'off');
   }
 
   // ---------- Wire up ----------
   load(); render();
+  $('weekDays').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.dayb'); if (!b) return;
+    hidePending();
+    viewKey = b.dataset.k === dayKey() ? null : b.dataset.k;
+    render(); idleStatus();
+  });
+  $('wkPrev').addEventListener('click', function () { weekOffset++; render(); });
+  $('wkNext').addEventListener('click', function () { if (weekOffset > 0) { weekOffset--; render(); } });
+  $('backToday').addEventListener('click', function () { hidePending(); viewKey = null; weekOffset = 0; render(); idleStatus(); });
   $('mic').addEventListener('click', startListening);
   $('undo').addEventListener('click', undo);
   $('talk').addEventListener('click', function () { mem.talk = !mem.talk; save(); render(); primeVoice(); });
