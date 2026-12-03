@@ -7,114 +7,118 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="100 x 2">
-<meta name="theme-color" content="#0d1014">
+<meta name="theme-color" content="#15171c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Big+Shoulders+Display:wght@700;900&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Push Up Sit Up Tracker</title>
 <style>
   :root {
-    --bg: #0d1014;
-    --card: #171b22;
-    --line: #262c36;
-    --text: #f2f4f7;
-    --dim: #8d96a5;
-    --pu: #ff7a1a;
-    --su: #2dd4bf;
-    --ok: #4ade80;
+    --ink: #15171c; --ink2: #22262f; --chalk: #f4efe6; --mute: #8a8f9c;
+    --red: #f2452c; --blue: #2348e8; --blue-lt: #5a76ff; --brass: #ffc93c;
+    --dot: clamp(7px, 1.2vh, 11px); --dgap: clamp(2.5px, .42vh, 4px);
+    --display: "Big Shoulders Display", "Avenir Next Condensed", "HelveticaNeue-CondensedBold", "Arial Narrow", sans-serif;
+    --body: "Barlow", -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--chalk); }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px)
-             calc(env(safe-area-inset-bottom) + 18px) calc(env(safe-area-inset-left) + 16px);
-    display: flex; flex-direction: column; gap: 14px;
+    font-family: var(--body); font-size: 16px;
+    padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px)
+             calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 14px);
+    display: flex; flex-direction: column; gap: 10px;
     max-width: 520px; margin: 0 auto; min-height: 100%;
     -webkit-user-select: none; user-select: none;
   }
-  header { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
-  header .date { font-size: 20px; font-weight: 700; }
-  header .streak { font-size: 14px; color: var(--dim); }
-  header .streak b { color: var(--text); }
+  button { font-family: inherit; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
-  .rings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px 10px 12px; text-align: center; }
-  .card h2 { margin: 0 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
-  .ring { position: relative; width: 100%; max-width: 170px; margin: 0 auto; aspect-ratio: 1; }
-  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .ring circle { fill: none; stroke-width: 11; }
-  .ring .track { stroke: var(--line); }
-  .ring .bar { stroke-linecap: round; transition: stroke-dashoffset .5s ease; }
-  .pu .bar { stroke: var(--pu); } .su .bar { stroke: var(--su); }
-  .ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .ring .num b { font-size: 44px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .ring .num span { font-size: 12px; color: var(--dim); margin-top: 5px; }
-  .card.done .num span { color: var(--ok); font-weight: 600; }
-  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
-  .quick button {
-    appearance: none; border: 1px solid var(--line); background: #1e232c; color: var(--text);
-    border-radius: 12px; padding: 12px 0; font-size: 15px; font-weight: 700; font-family: inherit;
-  }
-  .quick button:active { transform: scale(.94); background: #2a313d; }
-
-  .voice { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 6px 0; }
-  #mic {
-    appearance: none; border: 0; width: 112px; height: 112px; border-radius: 50%;
-    background: linear-gradient(145deg, #ff8f3a, #f2600c); color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 10px 30px rgba(255, 122, 26, .35);
-  }
-  #mic svg { width: 46px; height: 46px; }
-  #mic:active { transform: scale(.96); }
-  #mic.on { background: linear-gradient(145deg, #ef4444, #b91c1c); animation: pulse 1.2s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); }
-    100% { box-shadow: 0 0 0 26px rgba(239, 68, 68, 0); }
-  }
-  #status { min-height: 44px; text-align: center; font-size: 16px; line-height: 1.35; padding: 0 8px; }
-  #status.dim { color: var(--dim); }
-  #status.good { color: var(--ok); font-weight: 600; }
-  #status.bad { color: #fca5a5; }
-
-  #pending { display: none; gap: 8px; width: 100%; }
-  #pending.show { display: grid; grid-template-columns: 1fr 1fr; }
-  #pending button { appearance: none; border: 0; border-radius: 14px; padding: 16px 0; font-size: 16px; font-weight: 700; color: #0d1014; font-family: inherit; }
-  #pending .p { background: var(--pu); } #pending .s { background: var(--su); }
-
-  #typed { display: none; width: 100%; }
-  #typed.show { display: block; }
-  #typed input {
-    width: 100%; background: var(--card); border: 1px solid var(--line); color: var(--text);
-    border-radius: 14px; padding: 15px 14px; font-size: 17px; font-family: inherit; text-align: center;
-    -webkit-user-select: text; user-select: text;
-  }
-  #typed p { margin: 8px 0 0; font-size: 13px; color: var(--dim); text-align: center; }
-
-  .week { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px 10px; }
-  .week { padding: 8px 8px 8px; }
-  .weekhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-  .weekhead span { font-size: 13px; color: var(--dim); font-weight: 600; }
-  .weekhead button { appearance: none; background: none; border: 0; color: var(--text); font-size: 26px; line-height: 1; width: 44px; height: 34px; font-family: inherit; }
-  .weekhead button:disabled { color: var(--line); }
-  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-  .dayb { appearance: none; background: none; border: 1px solid transparent; border-radius: 12px; padding: 6px 0 5px; color: var(--dim); font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .dayb:active { background: #1e232c; }
-  .dayb.sel { background: #222833; border-color: #3a4352; }
-  .dayb .col { display: flex; gap: 3px; justify-content: center; align-items: end; height: 54px; }
-  .dayb .col i { display: block; width: 9px; border-radius: 4px; min-height: 3px; background: var(--line); }
-  .dayb .col i.p.has { background: var(--pu); } .dayb .col i.s.has { background: var(--su); }
-  .dayb .wd { font-size: 11px; }
-  .dayb .dn { font-size: 13px; font-weight: 700; color: var(--text); }
-  .dayb.hit .wd, .dayb.hit .dn { color: var(--ok); }
-  .dayb.today .wd { color: var(--text); font-weight: 700; }
-  #backToday { display: none; appearance: none; border: 0; background: var(--pu); color: #0d1014; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 7px 12px; font-family: inherit; }
+  header { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 4px; }
+  header .date { font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1; letter-spacing: .01em; }
+  header .streak { font-size: 15px; color: var(--mute); font-weight: 500; }
+  header .streak b { font-family: var(--display); font-weight: 900; font-size: 24px; color: var(--brass); margin-right: 3px; }
+  #backToday { display: none; appearance: none; border: 0; background: var(--brass); color: var(--ink); font-weight: 600; font-size: 14px; border-radius: 999px; padding: 8px 14px; }
   header.past #backToday { display: block; }
   header.past .streak { display: none; }
-  header.past .date { color: var(--pu); }
+  header.past .date { color: var(--brass); }
 
-  footer { display: flex; justify-content: space-between; align-items: center; }
-  footer button { appearance: none; background: none; border: 0; color: var(--dim); font-size: 14px; padding: 8px 4px; font-family: inherit; }
-  footer button:active { color: var(--text); }
+  /* Two color blocked panels. Each of the 100 dots is one rep, one row is ten. */
+  .panel { border-radius: 26px; padding: 12px 14px 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .panel.pu { background: var(--red); }
+  .panel.su { background: var(--blue); }
+  .panel .top { display: flex; justify-content: space-between; align-items: stretch; gap: 12px; }
+  .panel .count { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+  .panel h2 { margin: 2px 0 0; font-size: 17px; font-weight: 600; }
+  .panel .count b { font-family: var(--display); font-weight: 900; font-size: clamp(64px, 11.5vh, 104px); line-height: .82; letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .panel .count span { font-size: 15px; font-weight: 500; opacity: .88; }
+  .panel.done .count span { color: var(--brass); opacity: 1; font-weight: 600; }
+  .dots { display: grid; grid-template-columns: repeat(10, var(--dot)); gap: var(--dgap); align-content: center; flex: none; }
+  .dots i { width: var(--dot); height: var(--dot); border-radius: 50%; background: rgba(21, 23, 28, .24); }
+  .dots i.on { background: var(--chalk); }
+  .panel.done .dots i.on { background: var(--brass); }
+  .dots i.new { animation: pop .34s both; animation-delay: calc(var(--i) * 16ms); }
+  @keyframes pop { from { transform: scale(.2); opacity: .2; } 60% { transform: scale(1.4); opacity: 1; } to { transform: scale(1); } }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .quick button {
+    appearance: none; border: 0; background: rgba(21, 23, 28, .24); color: var(--chalk);
+    border-radius: 11px; height: 42px; font-family: var(--display); font-size: 23px; font-weight: 700; letter-spacing: .02em;
+  }
+  .quick button:active { background: rgba(21, 23, 28, .5); transform: scale(.95); }
+
+  /* Mic on the left, what it heard on the right */
+  .voice { flex: 1; display: flex; align-items: center; gap: 16px; padding: 4px 4px; min-height: 96px; }
+  #mic {
+    appearance: none; border: 0; flex: none; width: 88px; height: 88px; border-radius: 50%;
+    background: var(--chalk); color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #mic svg { width: 40px; height: 40px; }
+  #mic:active { transform: scale(.95); }
+  #mic.on { background: var(--brass); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 201, 60, .55); } 100% { box-shadow: 0 0 0 22px rgba(255, 201, 60, 0); } }
+  .say { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  #status { font-size: 18px; line-height: 1.3; font-weight: 500; }
+  #status.dim { color: var(--mute); }
+  #status.good { color: var(--chalk); font-weight: 600; }
+  #status.bad { color: #ff9d8f; }
+
+  #pending { display: none; gap: 8px; }
+  #pending.show { display: grid; grid-template-columns: 1fr 1fr; }
+  #pending button { appearance: none; border: 0; border-radius: 11px; height: 46px; font-size: 16px; font-weight: 600; color: var(--chalk); }
+  #pending .p { background: var(--red); } #pending .s { background: var(--blue); }
+
+  #typed { display: none; }
+  #typed.show { display: block; }
+  #typed input {
+    width: 100%; background: var(--ink2); border: 1px solid #3a404d; color: var(--chalk);
+    border-radius: 11px; padding: 12px 12px; font-size: 17px; font-family: inherit;
+    -webkit-user-select: text; user-select: text;
+  }
+  #typed p { margin: 6px 0 0; font-size: 13px; color: var(--mute); }
+
+  .weekhead { display: flex; align-items: center; justify-content: space-between; }
+  .weekhead span { font-size: 14px; color: var(--mute); font-weight: 500; }
+  .weekhead button { appearance: none; background: none; border: 0; color: var(--chalk); font-size: 28px; line-height: 1; width: 44px; height: 32px; }
+  .weekhead button:disabled { color: #353a45; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .dayb { appearance: none; background: none; border: 1.5px solid transparent; border-radius: 14px; padding: 6px 0 4px; color: var(--mute); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .dayb:active { background: var(--ink2); }
+  .dayb.sel { background: var(--ink2); border-color: var(--chalk); }
+  .dayb .col { display: flex; gap: 3px; justify-content: center; align-items: end; height: clamp(30px, 5.2vh, 46px); margin-bottom: 3px; }
+  .dayb .col i { display: block; width: 8px; border-radius: 4px; min-height: 3px; background: #2e333e; }
+  .dayb .col i.p.has { background: var(--red); } .dayb .col i.s.has { background: var(--blue-lt); }
+  .dayb .wd { font-size: 12px; font-weight: 500; }
+  .dayb .dn { font-family: var(--display); font-size: 19px; font-weight: 700; color: var(--chalk); line-height: 1; }
+  .dayb.hit .dn { color: var(--brass); }
+  .dayb.today .wd { color: var(--chalk); font-weight: 600; }
+
+  footer { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; }
+  footer button { appearance: none; background: none; border: 0; color: var(--mute); font-size: 14px; font-weight: 500; padding: 6px 4px; }
+  footer button:active { color: var(--chalk); }
+
+  @media (prefers-reduced-motion: reduce) { .dots i.new, #mic.on { animation: none; } }
 </style>
 </head>
 <body>
@@ -124,26 +128,31 @@
     <button id="backToday">Back to today</button>
   </header>
 
-  <section class="rings">
-    <div class="card pu" id="cardPU">
-      <h2>Push ups</h2>
-      <div class="ring">
-        <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="bar" id="barPU" cx="60" cy="60" r="52"/></svg>
-        <div class="num"><b id="numPU">0</b><span id="leftPU"></span></div>
+  <section class="panel pu" id="cardPU">
+    <div class="top">
+      <div class="count">
+        <h2>Push ups</h2>
+        <b id="numPU">0</b>
+        <span id="leftPU"></span>
       </div>
-      <div class="quick" data-type="pu">
-        <button data-n="5">+5</button><button data-n="10">+10</button><button data-n="20">+20</button><button data-n="25">+25</button>
-      </div>
+      <div class="dots" id="dotsPU" aria-hidden="true"></div>
     </div>
-    <div class="card su" id="cardSU">
-      <h2>Sit ups</h2>
-      <div class="ring">
-        <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="bar" id="barSU" cx="60" cy="60" r="52"/></svg>
-        <div class="num"><b id="numSU">0</b><span id="leftSU"></span></div>
+    <div class="quick" data-type="pu">
+      <button data-n="5">+5</button><button data-n="10">+10</button><button data-n="20">+20</button><button data-n="25">+25</button>
+    </div>
+  </section>
+
+  <section class="panel su" id="cardSU">
+    <div class="top">
+      <div class="count">
+        <h2>Sit ups</h2>
+        <b id="numSU">0</b>
+        <span id="leftSU"></span>
       </div>
-      <div class="quick" data-type="su">
-        <button data-n="5">+5</button><button data-n="10">+10</button><button data-n="20">+20</button><button data-n="25">+25</button>
-      </div>
+      <div class="dots" id="dotsSU" aria-hidden="true"></div>
+    </div>
+    <div class="quick" data-type="su">
+      <button data-n="5">+5</button><button data-n="10">+10</button><button data-n="20">+20</button><button data-n="25">+25</button>
     </div>
   </section>
 
@@ -151,15 +160,17 @@
     <button id="mic" aria-label="Tap and speak">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15z"/><path d="M18.5 11.5a1 1 0 1 0-2 0 4.5 4.5 0 0 1-9 0 1 1 0 1 0-2 0 6.5 6.5 0 0 0 5.5 6.42V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.08a6.5 6.5 0 0 0 5.5-6.42z"/></svg>
     </button>
-    <div id="status" class="dim">Tap the mic and say "25 push ups"</div>
-    <div id="pending">
-      <button class="p" data-type="pu">Push ups</button>
-      <button class="s" data-type="su">Sit ups</button>
+    <div class="say">
+      <div id="status" class="dim">Tap the mic and say "25 push ups"</div>
+      <div id="pending">
+        <button class="p" data-type="pu">Push ups</button>
+        <button class="s" data-type="su">Sit ups</button>
+      </div>
+      <form id="typed" autocomplete="off">
+        <input id="typedInput" type="text" enterkeyhint="done" placeholder="25 push ups" autocapitalize="off" autocorrect="off">
+        <p>Tap the mic on your keyboard and speak</p>
+      </form>
     </div>
-    <form id="typed" autocomplete="off">
-      <input id="typedInput" type="text" enterkeyhint="done" placeholder="25 push ups" autocapitalize="off" autocorrect="off">
-      <p>Tap the mic on your keyboard and speak</p>
-    </form>
   </section>
 
   <section class="week">
@@ -389,14 +400,22 @@ function parseSpeech(raw) {
 
   // ---------- Render ----------
   function setStatus(msg, cls) { var s = $('status'); s.textContent = msg; s.className = cls || ''; }
-  var CIRC = 2 * Math.PI * 52;
+  // Each panel has 100 dots, one per rep. Newly logged reps pop in.
+  var prev = { key: null, pu: 0, su: 0 };
   function ring(type, id) {
-    var n = day(curKey())[type], bar = $('bar' + id);
-    bar.style.strokeDasharray = CIRC;
-    bar.style.strokeDashoffset = CIRC * (1 - Math.min(n / GOAL, 1));
+    var wrap = $('dots' + id), i;
+    if (!wrap.children.length) for (i = 0; i < GOAL; i++) wrap.appendChild(document.createElement('i'));
+    var n = day(curKey())[type], dots = wrap.children;
+    var from = prev.key === curKey() ? prev[type] : n, order = 0;
+    for (i = 0; i < GOAL; i++) {
+      var on = i < n;
+      dots[i].className = on ? 'on' : '';
+      if (on && i >= from) { dots[i].classList.add('new'); dots[i].style.setProperty('--i', order++); }
+    }
+    prev[type] = n;
     $('num' + id).textContent = n;
     var left = GOAL - n;
-    $('left' + id).textContent = left > 0 ? left + ' to go' : 'Done';
+    $('left' + id).textContent = left > 0 ? left + ' to go' : (n > GOAL ? 'Done, plus ' + (n - GOAL) : 'Done');
     $('card' + id).classList.toggle('done', left <= 0);
   }
   function streak() {
@@ -417,7 +436,7 @@ function parseSpeech(raw) {
     $('streak').innerHTML = '';
     var b = document.createElement('b'); b.textContent = s;
     $('streak').append(b, ' day streak');
-    ring('pu', 'PU'); ring('su', 'SU');
+    ring('pu', 'PU'); ring('su', 'SU'); prev.key = curKey();
 
     var wrap = $('weekDays'); wrap.innerHTML = '';
     var first = null, lastD = null;
