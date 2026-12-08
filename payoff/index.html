@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PayOff</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07040d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PayOff">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='16' fill='%230a0612' stroke='%23ff2bd6' stroke-width='4'/%3E%3Cpath d='M17 35l9 9 21-24' fill='none' stroke='%2322f0ff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tilt+Neon&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a night-mode money app: fun neon personality, bank-grade clarity on every number.
+IDEA: a neon sign over a ledger; the checkmark in the logo turns into a rising line.
+PICTURE: three glowing account cards with sparklines of the running balance, then a dated timeline.
+COLOUR and TYPE: OLED black-violet, hot pink brand, cyan info, lime money-in/good, amber low, red below zero; Tilt Neon for the brand, IBM Plex Sans body, Plex Mono tabular numbers.
+LAYOUT: sticky brand bar, account cards, "Up next", then day-by-day timeline; one column on phones.
+*/
+:root{color-scheme:dark;--bg:#07040d;--panel:#120a20;--panel2:#180d2b;--line:#2a1c42;--ink:#f4eeff;--dim:#b3a3cf;--pink:#ff2bd6;--cyan:#22f0ff;--lime:#b6ff3b;--amber:#ffb020;--red:#ff4d6d;--r:18px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:radial-gradient(900px 500px at 90% -10%,#2b0b45 0,transparent 60%),radial-gradient(700px 420px at -10% 20%,#062c38 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.num,.amt,.after b,.acct b,.lowv{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:sticky;top:0;z-index:20;background:#07040dd9;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:880px;margin:0 auto;padding:10px max(4vw,14px);display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 0 8px #ff2bd699)}
+.word{font:400 24px/1 "Tilt Neon",sans-serif;letter-spacing:.5px;color:#fff;text-shadow:0 0 6px var(--pink),0 0 18px #ff2bd680}
+.word i{font-style:normal;color:var(--cyan);text-shadow:0 0 6px var(--cyan),0 0 18px #22f0ff80}
+.bar .pill{margin-left:auto;font-size:14px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:6px 12px;white-space:nowrap}
+.wrap{max-width:880px;margin:0 auto;padding:18px max(4vw,14px) 64px}
+h1{font:400 clamp(30px,6vw,44px)/1.08 "Tilt Neon",sans-serif;margin:8px 0 6px;color:#fff;text-shadow:0 0 8px #ff2bd6aa,0 0 26px #ff2bd655;text-wrap:balance}
+.sub{color:var(--dim);margin:0 0 18px;max-width:62ch}
+.accts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.acct{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 10px;position:relative;overflow:hidden}
+.acct::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.acct h3{margin:0;font-size:14px;font-weight:600;color:var(--dim)}
+.acct b{display:block;font-size:clamp(22px,4.4vw,28px);font-weight:600;margin:4px 0 0;color:#fff}
+.acct small{display:block;color:var(--dim);font-size:13px}
+.acct .low{margin-top:6px;font-size:13px;color:var(--dim)}.acct .low .lowv{color:var(--lowc)}
+.spark{display:block;width:100%;height:46px;margin-top:6px}
+.prog{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.prow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--dim)}.prow b{color:var(--ink)}
+.meter{height:14px;border-radius:99px;background:#05020a;border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--cyan),var(--lime));box-shadow:0 0 14px #22f0ff88;border-radius:99px;transition:width .5s cubic-bezier(.2,.9,.2,1)}
+.next{margin-top:14px;border:1.5px solid var(--pink);border-radius:var(--r);padding:14px 16px;background:#ff2bd60d;box-shadow:0 0 22px #ff2bd633}
+.next h2{margin:0 0 6px;font:400 22px/1.1 "Tilt Neon",sans-serif;color:var(--pink);text-shadow:0 0 10px #ff2bd688}
+.next p{margin:0;color:var(--dim)}.next a{color:var(--cyan)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 4px}
+.chip{font:600 14px "IBM Plex Sans",sans-serif;color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:99px;padding:0 14px;min-height:40px;cursor:pointer;transition:color .2s,border-color .2s}
+.chip[aria-pressed=true]{color:#0a0612;background:var(--cyan);border-color:var(--cyan)}
+.chip:hover{border-color:var(--cyan);color:var(--ink)}.chip[aria-pressed=true]:hover{color:#0a0612}
+.chip:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.day{position:relative;margin-top:22px;padding-left:26px}
+.day::before{content:"";position:absolute;left:8px;top:30px;bottom:-22px;width:2px;background:linear-gradient(var(--line),transparent)}
+.day::after{content:"";position:absolute;left:2px;top:9px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.day.now::after{border-color:var(--pink);box-shadow:0 0 12px var(--pink)}
+.day.past::after{border-color:var(--dim);box-shadow:none}
+.day h2{margin:0 0 10px;font:600 17px/1.3 "IBM Plex Sans",sans-serif;color:var(--cyan);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.day.now h2{color:var(--pink)}
+.day h2 .end{margin-left:auto;font:500 13px "IBM Plex Mono",monospace;color:var(--dim);white-space:normal}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li label{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:border-color .2s,box-shadow .2s,opacity .2s}
+li label:hover{border-color:#ff2bd688;box-shadow:0 0 14px #ff2bd633}
+li.w-auto label,li.w-in label,li.w-est label{background:#0d0818}
+input[type=checkbox]{appearance:none;width:32px;height:32px;margin:2px 4px;border:2px solid var(--pink);border-radius:9px;display:grid;place-items:center;background:#05020a;box-shadow:0 0 8px #ff2bd666;cursor:pointer;transition:background .15s,border-color .15s}
+input[type=checkbox]:checked{border-color:var(--lime);background:var(--lime);box-shadow:0 0 14px var(--lime)}
+input[type=checkbox]:checked::after{content:"";width:8px;height:15px;border:solid #07040d;border-width:0 3.5px 3.5px 0;transform:translateY(-2px) rotate(45deg)}
+li.w-auto input[type=checkbox],li.w-in input[type=checkbox]{border-color:var(--cyan);box-shadow:0 0 8px #22f0ff55}
+.nobox{width:32px;height:32px;margin:2px 4px;border:1.5px dashed #b3a3cf55;border-radius:9px}
+.what b{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.what small{display:block;color:var(--dim);font-size:14px;margin-top:1px}
+.after{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:var(--dim)}
+.after b{color:var(--lime);font-weight:600}.after b.warn{color:var(--amber)}.after b.bad{color:var(--red)}
+.amt{font-weight:600;font-size:16px;text-align:right;padding-top:2px}
+.amt.out{color:var(--ink)}.amt.inn{color:var(--lime)}.amt.mv{color:var(--cyan)}
+.tag{display:inline-block;margin-top:6px;font:600 12px "IBM Plex Sans",sans-serif;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.tag.done{background:var(--lime);color:#07040d;border-color:var(--lime)}.tag.late{background:var(--red);color:#fff;border-color:var(--red)}
+li.done label{opacity:.55}li.done .what b{text-decoration:line-through;text-decoration-color:var(--lime)}
+li.pop label{animation:pop .45s ease-out}
+@keyframes pop{40%{box-shadow:0 0 28px var(--lime)}}
+.hide-done li.done,.hide-done .day.alldone{display:none}
+.only-mine li:not(.w-you):not(.w-pay){display:none}
+.note{color:var(--dim);font-size:14px;margin-top:22px}
+.foot{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.foot span{color:var(--dim);font-size:14px;margin-right:auto}
+.btn{font:600 15px "IBM Plex Sans",sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer;transition:border-color .2s}
+.btn:hover{border-color:var(--pink)}.btn.main{border-color:var(--cyan);box-shadow:0 0 12px #22f0ff44}
+#inst-msg{flex-basis:100%;margin:0}
+#win{display:none;margin-top:12px;text-align:center;font:400 24px "Tilt Neon",sans-serif;color:var(--lime);text-shadow:0 0 12px var(--lime)}
+@media(max-width:640px){.accts{grid-template-columns:1fr}.acct{display:grid;grid-template-columns:minmax(0,1fr) 42%;column-gap:12px;align-items:end}.acct .spark{grid-row:1/5;grid-column:2;height:64px;align-self:center}.bar .pill{display:none}li label{grid-template-columns:36px minmax(0,1fr)}.amt{grid-column:2;text-align:left;padding:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate[hidden]{display:none}
+#gate form{width:100%;max-width:340px;text-align:center}
+#gate svg{width:84px;height:84px;filter:drop-shadow(0 0 14px #ff2bd655)}
+#gate h2{font-family:"Tilt Neon",sans-serif;font-size:34px;margin:14px 0 4px;color:var(--ink)}
+#gate h2 i{font-style:normal;color:var(--pink);text-shadow:0 0 12px var(--pink)}
+#gate p{color:var(--dim);margin:0 0 18px}
+#gate input{width:100%;font:600 28px "IBM Plex Mono",monospace;letter-spacing:.4em;text-align:center;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);outline:none}
+#gate input:focus{border-color:var(--cyan);box-shadow:0 0 0 4px #22f0ff33}
+#gate button{margin-top:14px;width:100%;min-height:52px;font:600 18px "IBM Plex Sans",sans-serif;border:0;border-radius:14px;background:linear-gradient(90deg,var(--pink),#b83cff);color:#fff;cursor:pointer}
+#gate .err{color:var(--red);min-height:22px;margin-top:10px}
+body{padding-top:env(safe-area-inset-top)}
+</style>
+</head>
+<body>
+<div id="gate"><form id="gform" autocomplete="off"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff2bd6"/><stop offset="1" stop-color="#22f0ff"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="16" fill="#0a0612" stroke="url(#lg2)" stroke-width="3.5"/><path d="M14 38l9 9 9-12 8 5 11-18" fill="none" stroke="url(#lg2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="22" r="4" fill="#b6ff3b"/></svg><h2>Pay<i>Off</i></h2><p>Enter your passcode</p><input id="gpass" type="password" inputmode="numeric" autocomplete="current-password" aria-label="Passcode" maxlength="12"><button type="submit">Unlock</button><div class="err" id="gerr" role="alert"></div></form></div>
+<header class="bar"><div class="in">
+  <a class="brand" href="#top" aria-label="Neon Pay-Off">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff2bd6"/><stop offset="1" stop-color="#22f0ff"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="16" fill="#0a0612" stroke="url(#lg)" stroke-width="3.5"/><path d="M14 38l9 9 9-12 8 5 11-18" fill="none" stroke="url(#lg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="22" r="4" fill="#b6ff3b"/></svg>
+    <span class="word">Pay<i>Off</i></span>
+  </a>
+  <span class="pill" id="todayPill"></span>
+</div></header>
+<main class="wrap" id="top">
+  <h1 id="ttl">Loading your plan…</h1>
+  <p class="sub">Tick each step as it happens. Account balances update from your checkmarks, and every step shows what your accounts hold right after it.</p>
+
+  <section class="accts" id="accts" aria-label="Accounts"></section>
+
+  <section class="prog" aria-label="Card payoff progress">
+    <div class="prow"><span>Card payments <b id="paid">$0.00</b> of <b id="total">$0.00</b></span><span><b id="tasks">0/0</b> steps done</span></div>
+    <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="meter"><div class="fill" id="fill"></div></div>
+    <div class="prow" style="margin-top:8px" id="goals"></div>
+    <div id="win">Everything's done. Nice work!</div>
+  </section>
+
+  <section class="next" id="next" aria-live="polite"></section>
+
+  <div class="tools" role="group" aria-label="Show">
+    <button class="chip" id="f-all" aria-pressed="true" type="button">Everything</button>
+    <button class="chip" id="f-mine" aria-pressed="false" type="button">Only my to-dos</button>
+    <button class="chip" id="f-hide" aria-pressed="false" type="button">Hide done</button>
+  </div>
+
+  <div id="steps"></div>
+
+  <p class="note" id="note"></p>
+
+  <div class="foot"><span id="sync">Saving on this device</span><button class="btn" id="refresh" type="button">Refresh</button><button class="btn" id="lock" type="button">Lock</button><button class="btn" id="reset" type="button">Uncheck everything</button></div>
+</main>
+<script>
+{
+const API="https://uxwnooqjyhapuscgyjkj.supabase.co/functions/v1/payoff";
+let PLAN=[],START={B:0,S:0,V:0},ACC=[];
+const NAMES={B:"Business",S:"SafeSpend",V:"Savings"};
+const KEY="neon-payoff-v1";
+let state={};try{state=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){state={}}
+let view="all",hide=false;try{hide=localStorage.getItem("neon-hide")==="1";view=localStorage.getItem("neon-view")||"all"}catch(e){}
+const money=n=>{const a=Math.abs(Math.round(n*100)/100);return(n<-0.004?"−":"")+"$"+a.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmtDay=s=>parse(s).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const short=s=>parse(s).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const checkable=it=>it.who!=="est";
+const mine=it=>it.who==="you"||it.who==="pay";
+const cls=v=>v<0?"bad":v<1500?"warn":"";
+document.getElementById("todayPill").textContent="Today: "+today().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+function walk(){
+  const bal={...START},series={B:[START.B],S:[START.S],V:[START.V]},lo={B:[START.B,""],S:[START.S,""],V:[START.V,""]};
+  for(const day of PLAN){for(const it of day.items)for(const k of "BSV")if(it[k]){bal[k]+=it[k];if(bal[k]<lo[k][0])lo[k]=[bal[k],day.d]}
+    for(const k of "BSV")series[k].push(bal[k])}
+  return{series,lo};
+}
+function spark(vals,color){
+  const W=200,H=46,min=Math.min(0,...vals),max=Math.max(...vals),r=max-min||1;
+  const pts=vals.map((v,i)=>[(i/(vals.length-1))*W,H-3-((v-min)/r)*(H-6)]);
+  const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
+  const z=H-3-((0-min)/r)*(H-6);
+  return'<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="'+W+'" y1="'+z.toFixed(1)+'" y2="'+z.toFixed(1)+'" stroke="#ffffff22" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><path d="'+d+' L'+W+' '+H+' L0 '+H+'Z" fill="'+color+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px '+color+')"/></svg>';
+}
+function render(){
+  const {series,lo}=walk();
+  const now={...START};for(const day of PLAN)for(const it of day.items)if(state[it.id])for(const k of "BSV")if(it[k])now[k]+=it[k];
+  document.getElementById("accts").innerHTML=ACC.map(([k,n,m,c])=>'<div class="acct" style="--c:'+c+';--lowc:'+(lo[k][0]<0?'var(--red)':lo[k][0]<1500?'var(--amber)':'var(--lime)')+'"><h3>'+n+' '+m+'</h3><b>'+money(now[k])+'</b><small>now, from your checkmarks</small><div class="low">Lowest ahead <span class="lowv">'+money(lo[k][0])+'</span>'+(lo[k][1]?' on '+short(lo[k][1]):'')+'</div>'+spark(series[k],c)+'</div>').join("");
+  const bal={...START},t0=today();let html="",next=null,overdue=0;
+  for(const day of PLAN){
+    const diff=Math.round((parse(day.d)-t0)/864e5);
+    const open=day.items.filter(it=>checkable(it)&&!state[it.id]);
+    if(diff<0)overdue+=open.filter(mine).length;
+    if(!next&&open.some(mine))next=day;
+    let rows="";
+    for(const it of day.items){
+      const ks=[..."BSV"].filter(k=>it[k]);ks.forEach(k=>bal[k]+=it[k]);
+      const move=ks.length===2,amt=move?Math.abs(it.S):ks.length?it[ks[0]]:0;
+      const ac=move?"mv":amt>0?"inn":"out";
+      const after=ks.length?'<span class="after">After: '+ks.map(k=>NAMES[k]+' <b class="'+cls(bal[k])+'">'+money(bal[k])+'</b>').join("")+'</span>':'';
+      const t=state[it.id]?'<span class="tag done">'+(it.who==="auto"?"Cleared":it.who==="in"?"Landed":"Done")+'</span>':it.who==="auto"?'<span class="tag">Automatic</span>':it.who==="in"?'<span class="tag">Money in</span>':it.who==="est"?'<span class="tag">Estimate</span>':(diff<0?'<span class="tag late">Overdue</span>':'');
+      const box=checkable(it)?'<input type="checkbox" data-id="'+it.id+'"'+(state[it.id]?' checked':'')+' aria-label="'+it.t+'">':'<span class="nobox" aria-hidden="true"></span>';
+      rows+='<li class="w-'+it.who+(state[it.id]?' done':'')+'" id="li-'+it.id+'"><label>'+box+'<span class="what"><b>'+it.t+'</b><small>'+it.n+'</small>'+after+t+'</span><span class="amt '+ac+'">'+(amt?(it.est?'~':'')+(ac==="inn"?'+':ac==="out"?'':'')+money(amt):'')+'</span></label></li>';
+    }
+    const alldone=day.items.every(it=>!checkable(it)||state[it.id]);
+    html+='<section class="day'+(diff===0?' now':diff<0?' past':'')+(alldone?' alldone':'')+'" id="d-'+day.d+'"><h2>'+(diff===0?'Today · ':diff===1?'Tomorrow · ':'')+fmtDay(day.d)+'<span class="end">End of day: Business '+money(bal.B)+' · SafeSpend '+money(bal.S)+'</span></h2><ul>'+rows+'</ul></section>';
+  }
+  const st=document.getElementById("steps");st.innerHTML=html;
+  st.className=(hide?"hide-done ":"")+(view==="mine"?"only-mine":"");
+  const nx=document.getElementById("next");
+  if(next){const todo=next.items.filter(it=>mine(it)&&!state[it.id]);
+    nx.innerHTML='<h2>Up next · '+fmtDay(next.d)+'</h2><p>'+todo.length+' step'+(todo.length>1?'s':'')+' to do: '+todo.slice(0,3).map(it=>it.t.replace(/^Pay /,"")).join(", ")+(todo.length>3?' and '+(todo.length-3)+' more':'')+'. <a href="#d-'+next.d+'">Jump there</a>'+(overdue?' · <b style="color:var(--red)">'+overdue+' overdue</b>':'')+'</p>';nx.hidden=false}
+  else nx.hidden=true;
+  score();
+}
+function score(){
+  let paid=0,total=0,done=0,all=0;
+  for(const day of PLAN)for(const it of day.items){if(!checkable(it))continue;all++;if(state[it.id])done++;if(it.who==="pay"){const a=Math.abs(it.S||it.B);total+=a;if(state[it.id])paid+=a}}
+  const p=total?Math.round(paid/total*100):0;
+  document.getElementById("paid").textContent=money(paid);
+  document.getElementById("total").textContent=money(total);
+  document.getElementById("tasks").textContent=done+"/"+all;
+  document.getElementById("fill").style.width=p+"%";
+  document.getElementById("meter").setAttribute("aria-valuenow",p);
+  document.getElementById("win").style.display=done===all?"block":"none";
+}
+function setView(){
+  document.getElementById("f-all").setAttribute("aria-pressed",view==="all");
+  document.getElementById("f-mine").setAttribute("aria-pressed",view==="mine");
+  document.getElementById("f-hide").setAttribute("aria-pressed",hide);
+  try{localStorage.setItem("neon-view",view);localStorage.setItem("neon-hide",hide?"1":"0")}catch(e){}
+  render();
+}
+document.getElementById("f-all").addEventListener("click",()=>{view="all";setView()});
+document.getElementById("f-mine").addEventListener("click",()=>{view="mine";setView()});
+document.getElementById("f-hide").addEventListener("click",()=>{hide=!hide;setView()});
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+const syncEl=document.getElementById("sync");const PK="payoff-pass";
+let pass="";try{pass=localStorage.getItem(PK)||""}catch(e){}
+async function api(body){
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","x-payoff-pass":pass},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||"http");e.code=r.status;throw e}return j;
+}
+async function saveRemote(id){
+  try{await api({action:"set",id,paid:!!state[id]});syncEl.textContent="Saved · synced everywhere"}
+  catch(e){syncEl.textContent="Couldn't save online. Check your connection.";if(e.code===401)showGate("Passcode changed. Enter it again.")}
+}
+document.getElementById("steps").addEventListener("change",e=>{
+  const id=e.target.dataset&&e.target.dataset.id;if(!id)return;
+  if(e.target.checked)state[id]=new Date().toISOString();else delete state[id];
+  saveLocal();render();
+  if(e.target.checked){const li=document.getElementById("li-"+id);if(li)li.classList.add("pop")}
+  saveRemote(id);
+});
+const resetBtn=document.getElementById("reset");let armed=false,armT;
+resetBtn.addEventListener("click",()=>{
+  if(!armed){armed=true;resetBtn.textContent="Tap again to uncheck all";armT=setTimeout(()=>{armed=false;resetBtn.textContent="Uncheck everything"},4000);return}
+  clearTimeout(armT);armed=false;resetBtn.textContent="Uncheck everything";
+  const ids=Object.keys(state);state={};saveLocal();render();ids.forEach(saveRemote);
+});
+const gate=document.getElementById("gate"),gerr=document.getElementById("gerr");
+function showGate(msg){gate.hidden=false;gerr.textContent=msg||"";setTimeout(()=>document.getElementById("gpass").focus(),50)}
+async function load(){
+  syncEl.textContent="Syncing…";
+  let d;try{d=await api({action:"load"});try{localStorage.setItem("payoff-data",JSON.stringify(d))}catch(_){}}
+  catch(e){if(e.code)throw e;d=JSON.parse(localStorage.getItem("payoff-data")||"null");if(!d)throw e;d.checks={...d.checks,...state};d.offline=1}
+  PLAN=d.plan||[];START=d.start||START;ACC=d.accounts||[];
+  document.getElementById("ttl").textContent=d.title||"Your plan";
+  document.getElementById("note").textContent=d.note||"";
+  const g=document.getElementById("goals");g.innerHTML="";(d.goals||[]).forEach(([a,b])=>{const sp=document.createElement("span");sp.append(a+" ");const bb=document.createElement("b");bb.textContent=b;sp.append(bb);g.append(sp)});
+  state=d.checks||{};saveLocal();setView();syncEl.textContent=d.offline?"Offline · showing last saved":"Synced everywhere";
+}
+async function boot(){
+  if(!pass){showGate();return}
+  try{await load();gate.hidden=true}
+  catch(e){if(e.code===401){pass="";try{localStorage.removeItem(PK)}catch(_){};showGate("That passcode didn't work.")}
+    else if(e.code===429)showGate("Too many tries. Wait 15 minutes.");
+    else{gate.hidden=true;syncEl.textContent="Offline · showing last saved"}}
+}
+document.getElementById("gform").addEventListener("submit",async ev=>{
+  ev.preventDefault();pass=document.getElementById("gpass").value.trim();if(!pass)return;
+  gerr.textContent="Checking…";try{localStorage.setItem(PK,pass)}catch(e){}boot();
+});
+document.getElementById("refresh").addEventListener("click",()=>boot());
+document.getElementById("lock").addEventListener("click",()=>{pass="";try{localStorage.removeItem(PK)}catch(e){};document.getElementById("gpass").value="";showGate()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&pass)load().catch(()=>{})});
+boot();
+}
+</script>
+</body>
+</html>
