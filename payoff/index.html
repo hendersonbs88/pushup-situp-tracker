@@ -290,8 +290,8 @@ async function ensureSub(fresh){
 document.getElementById("push").addEventListener("click",async()=>{
   const m=document.getElementById("pushmsg");m.hidden=false;
   if(!navigator.standalone&&/iPhone|iPad/.test(navigator.userAgent)){m.textContent="Open PayOff from your home screen icon first, then tap this again.";return}
-  try{const p=await Notification.requestPermission();if(p!=="granted"){m.textContent="Alerts are blocked. Turn them on in Settings, Notifications, PayOff.";return}
-    await ensureSub(true);m.textContent="Alerts are on. You should get a test notification now.";document.getElementById("push").hidden=true}
+  m.textContent="Turning on alerts…";try{const p=await Notification.requestPermission();if(p!=="granted"){m.textContent="Alerts are blocked. Turn them on in Settings, Notifications, PayOff.";return}
+    await Promise.race([ensureSub(true),new Promise((_,r)=>setTimeout(()=>r(new Error("timed out, try again")),15000))]);m.textContent="Alerts are on. You should get a test notification now.";document.getElementById("push").hidden=true}
   catch(e){m.textContent="Couldn't turn on alerts: "+(e.message||e)}
 });
 async function boot(){
