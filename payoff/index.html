@@ -110,6 +110,14 @@ li.pop label{animation:pop .45s ease-out}
 #gate button{margin-top:14px;width:100%;min-height:52px;font:600 18px "IBM Plex Sans",sans-serif;border:0;border-radius:14px;background:linear-gradient(90deg,var(--pink),#b83cff);color:#fff;cursor:pointer}
 #gate .err{color:var(--red);min-height:22px;margin-top:10px}
 body{padding-top:env(safe-area-inset-top)}
+.alerts{margin:18px 0;padding:16px 18px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}
+.alerts .ah{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.alerts h2{margin:0;font-family:"Tilt Neon",sans-serif;font-size:22px;color:var(--amber)}
+.alerts ul{list-style:none;margin:10px 0 0;padding:0}
+.alerts li{padding:10px 0;border-top:1px solid var(--line)}
+.alerts li b{display:block;color:var(--ink)}
+.alerts li small{color:var(--dim)}
+.alerts li.urgent b{color:var(--red)}
 </style>
 </head>
 <body>
@@ -135,6 +143,7 @@ body{padding-top:env(safe-area-inset-top)}
   </section>
 
   <section class="next" id="next" aria-live="polite"></section>
+  <section class="alerts" id="alerts" hidden><div class="ah"><h2>Alerts</h2><button class="btn main" id="push" type="button" hidden>Turn on phone alerts</button></div><ul id="alist"></ul><p class="note" id="pushmsg" hidden></p></section>
 
   <div class="tools" role="group" aria-label="Show">
     <button class="chip" id="f-all" aria-pressed="true" type="button">Everything</button>
@@ -146,7 +155,7 @@ body{padding-top:env(safe-area-inset-top)}
 
   <p class="note" id="note"></p>
 
-  <div class="foot"><span id="sync">Saving on this device</span><button class="btn" id="refresh" type="button">Refresh</button><button class="btn" id="lock" type="button">Lock</button><button class="btn" id="reset" type="button">Uncheck everything</button></div>
+  <div class="foot"><span id="sync">Saving on this device</span><button class="btn" id="refresh" type="button">Refresh</button><button class="btn" id="lock" type="button">Lock</button></div>
 </main>
 <script>
 {
@@ -167,7 +176,7 @@ const cls=v=>v<0?"bad":v<1500?"warn":"";
 document.getElementById("todayPill").textContent="Today: "+today().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 function walk(){
   const bal={...START},series={B:[START.B],S:[START.S],V:[START.V]},lo={B:[START.B,""],S:[START.S,""],V:[START.V,""]};
-  for(const day of PLAN){for(const it of day.items)for(const k of "BSV")if(it[k]){bal[k]+=it[k];if(bal[k]<lo[k][0])lo[k]=[bal[k],day.d]}
+  for(const day of PLAN){for(const it of day.items)for(const k of "BSV")if(it[k]&&!it.inb){bal[k]+=it[k];if(bal[k]<lo[k][0])lo[k]=[bal[k],day.d]}
     for(const k of "BSV")series[k].push(bal[k])}
   return{series,lo};
 }
@@ -180,7 +189,7 @@ function spark(vals,color){
 }
 function render(){
   const {series,lo}=walk();
-  const now={...START};for(const day of PLAN)for(const it of day.items)if(state[it.id])for(const k of "BSV")if(it[k])now[k]+=it[k];
+  const now={...START};for(const day of PLAN)for(const it of day.items)if(state[it.id]&&!it.inb)for(const k of "BSV")if(it[k])now[k]+=it[k];
   document.getElementById("accts").innerHTML=ACC.map(([k,n,m,c])=>'<div class="acct" style="--c:'+c+';--lowc:'+(lo[k][0]<0?'var(--red)':lo[k][0]<1500?'var(--amber)':'var(--lime)')+'"><h3>'+n+' '+m+'</h3><b>'+money(now[k])+'</b><small>now, from your checkmarks</small><div class="low">Lowest ahead <span class="lowv">'+money(lo[k][0])+'</span>'+(lo[k][1]?' on '+short(lo[k][1]):'')+'</div>'+spark(series[k],c)+'</div>').join("");
   const bal={...START},t0=today();let html="",next=null,overdue=0;
   for(const day of PLAN){
@@ -190,11 +199,11 @@ function render(){
     if(!next&&open.some(mine))next=day;
     let rows="";
     for(const it of day.items){
-      const ks=[..."BSV"].filter(k=>it[k]);ks.forEach(k=>bal[k]+=it[k]);
+      const ks=[..."BSV"].filter(k=>it[k]);ks.forEach(k=>{if(!it.inb)bal[k]+=it[k]});
       const move=ks.length===2,amt=move?Math.abs(it.S):ks.length?it[ks[0]]:0;
       const ac=move?"mv":amt>0?"inn":"out";
       const after=ks.length?'<span class="after">After: '+ks.map(k=>NAMES[k]+' <b class="'+cls(bal[k])+'">'+money(bal[k])+'</b>').join("")+'</span>':'';
-      const t=state[it.id]?'<span class="tag done">'+(it.who==="auto"?"Cleared":it.who==="in"?"Landed":"Done")+'</span>':it.who==="auto"?'<span class="tag">Automatic</span>':it.who==="in"?'<span class="tag">Money in</span>':it.who==="est"?'<span class="tag">Estimate</span>':(diff<0?'<span class="tag late">Overdue</span>':'');
+      const t=it.inb?'<span class="tag done">Cleared at bank</span>':state[it.id]?'<span class="tag done">'+(it.who==="auto"?"Cleared":it.who==="in"?"Landed":"Done")+'</span>':it.who==="auto"?'<span class="tag">Automatic</span>':it.who==="in"?'<span class="tag">Money in</span>':it.who==="est"?'<span class="tag">Estimate</span>':(diff<0?'<span class="tag late">Overdue</span>':'');
       const box=checkable(it)?'<input type="checkbox" data-id="'+it.id+'"'+(state[it.id]?' checked':'')+' aria-label="'+it.t+'">':'<span class="nobox" aria-hidden="true"></span>';
       rows+='<li class="w-'+it.who+(state[it.id]?' done':'')+'" id="li-'+it.id+'"><label>'+box+'<span class="what"><b>'+it.t+'</b><small>'+it.n+'</small>'+after+t+'</span><span class="amt '+ac+'">'+(amt?(it.est?'~':'')+(ac==="inn"?'+':ac==="out"?'':'')+money(amt):'')+'</span></label></li>';
     }
@@ -248,12 +257,7 @@ document.getElementById("steps").addEventListener("change",e=>{
   if(e.target.checked){const li=document.getElementById("li-"+id);if(li)li.classList.add("pop")}
   saveRemote(id);
 });
-const resetBtn=document.getElementById("reset");let armed=false,armT;
-resetBtn.addEventListener("click",()=>{
-  if(!armed){armed=true;resetBtn.textContent="Tap again to uncheck all";armT=setTimeout(()=>{armed=false;resetBtn.textContent="Uncheck everything"},4000);return}
-  clearTimeout(armT);armed=false;resetBtn.textContent="Uncheck everything";
-  const ids=Object.keys(state);state={};saveLocal();render();ids.forEach(saveRemote);
-});
+
 const gate=document.getElementById("gate"),gerr=document.getElementById("gerr");
 function showGate(msg){gate.hidden=false;gerr.textContent=msg||"";setTimeout(()=>document.getElementById("gpass").focus(),50)}
 async function load(){
@@ -264,8 +268,32 @@ async function load(){
   document.getElementById("ttl").textContent=d.title||"Your plan";
   document.getElementById("note").textContent=d.note||"";
   const g=document.getElementById("goals");g.innerHTML="";(d.goals||[]).forEach(([a,b])=>{const sp=document.createElement("span");sp.append(a+" ");const bb=document.createElement("b");bb.textContent=b;sp.append(bb);g.append(sp)});
-  state=d.checks||{};saveLocal();setView();syncEl.textContent=d.offline?"Offline · showing last saved":"Synced everywhere";
+  state=d.checks||{};saveLocal();setView();showAlerts(d);syncEl.textContent=d.offline?"Offline · showing last saved":"Synced everywhere";
 }
+function showAlerts(d){
+  const box=document.getElementById("alerts"),ul=document.getElementById("alist");ul.innerHTML="";
+  (d.alerts||[]).forEach(a=>{const li=document.createElement("li");li.className=a.level;const b=document.createElement("b");b.textContent=a.title;const sm=document.createElement("small");sm.textContent=a.body||"";li.append(b,sm);ul.append(li)});
+  VAPID=d.vapid||"";const pb=document.getElementById("push");
+  const can="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&VAPID;
+  pb.hidden=!(can&&Notification.permission!=="granted");
+  if(can&&Notification.permission==="granted")ensureSub(false);
+  box.hidden=!(ul.children.length||!pb.hidden);
+}
+let VAPID="";
+const b64u=s=>{const p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function ensureSub(fresh){
+  const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  if(fresh||!localStorage.getItem("payoff-sub")){await api({action:"subscribe",sub:sub.toJSON()});localStorage.setItem("payoff-sub","1")}
+}
+document.getElementById("push").addEventListener("click",async()=>{
+  const m=document.getElementById("pushmsg");m.hidden=false;
+  if(!navigator.standalone&&/iPhone|iPad/.test(navigator.userAgent)){m.textContent="Open PayOff from your home screen icon first, then tap this again.";return}
+  try{const p=await Notification.requestPermission();if(p!=="granted"){m.textContent="Alerts are blocked. Turn them on in Settings, Notifications, PayOff.";return}
+    await ensureSub(true);m.textContent="Alerts are on. You should get a test notification now.";document.getElementById("push").hidden=true}
+  catch(e){m.textContent="Couldn't turn on alerts: "+(e.message||e)}
+});
 async function boot(){
   if(!pass){showGate();return}
   try{await load();gate.hidden=true}
