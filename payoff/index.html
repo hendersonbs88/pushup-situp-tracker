@@ -130,7 +130,7 @@ body{padding-top:env(safe-area-inset-top)}
   <span class="pill" id="todayPill"></span>
 </div></header>
 <main class="wrap" id="top">
-  <h1 id="ttl">Loading your plan…</h1>
+  <h1 id="ttl">Every dollar. Every day.</h1>
   <p class="sub">Tick each step as it happens. Account balances update from your checkmarks, and every step shows what your accounts hold right after it.</p>
 
   <section class="accts" id="accts" aria-label="Accounts"></section>
@@ -265,7 +265,7 @@ async function load(){
   let d;try{d=await api({action:"load"});try{localStorage.setItem("payoff-data",JSON.stringify(d))}catch(_){}}
   catch(e){if(e.code)throw e;d=JSON.parse(localStorage.getItem("payoff-data")||"null");if(!d)throw e;d.checks={...d.checks,...state};d.offline=1}
   PLAN=d.plan||[];START=d.start||START;ACC=d.accounts||[];
-  document.getElementById("ttl").textContent=d.title||"Your plan";
+  document.getElementById("ttl").textContent="Every dollar. Every day.";
   document.getElementById("note").textContent=d.note||"";
   const g=document.getElementById("goals");g.innerHTML="";(d.goals||[]).forEach(([a,b])=>{const sp=document.createElement("span");sp.append(a+" ");const bb=document.createElement("b");bb.textContent=b;sp.append(bb);g.append(sp)});
   state=d.checks||{};saveLocal();setView();showAlerts(d);syncEl.textContent=d.offline?"Offline · showing last saved":"Synced everywhere";
